@@ -30,8 +30,8 @@
 		A10000000000000000000049 /* PreviewAllSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000048 /* PreviewAllSession.swift */; };
 		A1000000000000000000004B /* PreviewAllGridView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000004A /* PreviewAllGridView.swift */; };
 		A1000000000000000000004D /* CreaseOpacitySlider.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000004C /* CreaseOpacitySlider.swift */; };
-		A10000000000000000000047 /* EyebrowMask.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000046 /* EyebrowMask.swift */; };
-		A10000000000000000000056 /* FaceMakeupEffectBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000055 /* FaceMakeupEffectBridge.swift */; };
+		A10000000000000000000047 /* BrowShape.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000046 /* BrowShape.swift */; };
+		A10000000000000000000056 /* FaceModelRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000055 /* FaceModelRenderer.swift */; };
 		A10000000000000000000053 /* MakeupCore in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000051 /* MakeupCore */; };
 		A10000000000000000000054 /* MakeupFace in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000052 /* MakeupFace */; };
 		A10000000000000000000091 /* PremiumStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000090 /* PremiumStore.swift */; };
@@ -41,6 +41,30 @@
 		A10000000000000000000099 /* RevenueCatPremiumStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A10000000000000000000098 /* RevenueCatPremiumStore.swift */; };
 		A1000000000000000000009B /* PremiumStoreFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000009A /* PremiumStoreFactory.swift */; };
 		A1000000000000000000009E /* RevenueCat in Frameworks */ = {isa = PBXBuildFile; productRef = A1000000000000000000009D /* RevenueCat */; };
+		A100000000000000000000C1 /* MakeupLookEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C0 /* MakeupLookEditor.swift */; };
+		A100000000000000000000C3 /* StoredLook.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C2 /* StoredLook.swift */; };
+		A100000000000000000000C5 /* LookLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C4 /* LookLibrary.swift */; };
+		A100000000000000000000C7 /* LookPreset.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C6 /* LookPreset.swift */; };
+		A100000000000000000000C9 /* PaletteCategoryRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000C8 /* PaletteCategoryRow.swift */; };
+		A100000000000000000000CB /* PaletteSliders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000CA /* PaletteSliders.swift */; };
+		A100000000000000000000CD /* LooksTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000CC /* LooksTabView.swift */; };
+		A100000000000000000000CF /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000CE /* OnboardingView.swift */; };
+		A100000000000000000000D1 /* FaceLookPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D0 /* FaceLookPreview.swift */; };
+		A100000000000000000000D3 /* StudioControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D2 /* StudioControls.swift */; };
+		A100000000000000000000D5 /* ShareLookSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000D4 /* ShareLookSheet.swift */; };
+		A100000000000000000000E3 /* MakeupFinish.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E2 /* MakeupFinish.swift */; };
+		A100000000000000000000E5 /* MakeupRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E4 /* MakeupRenderer.swift */; };
+		A100000000000000000000E7 /* StudioMakeupBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E6 /* StudioMakeupBridge.swift */; };
+		A100000000000000000000E9 /* RealProduct.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000E8 /* RealProduct.swift */; };
+		A100000000000000000000EB /* BrowShapeRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000EA /* BrowShapeRow.swift */; };
+		A100000000000000000000ED /* TouchUpTabView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000EC /* TouchUpTabView.swift */; };
+		A100000000000000000000EF /* FaceGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000EE /* FaceGeometry.swift */; };
+		A100000000000000000000F1 /* PhotoMaskBuilder.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F0 /* PhotoMaskBuilder.swift */; };
+		A100000000000000000000F3 /* PhotoCompositor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F2 /* PhotoCompositor.swift */; };
+		A100000000000000000000F5 /* PhotoRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F4 /* PhotoRenderer.swift */; };
+		A100000000000000000000F7 /* PhotoViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F6 /* PhotoViews.swift */; };
+		A100000000000000000000F9 /* StudioLight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000F8 /* StudioLight.swift */; };
+		A100000000000000000000FB /* MirrorLight.swift in Sources */ = {isa = PBXBuildFile; fileRef = A100000000000000000000FA /* MirrorLight.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -69,8 +93,8 @@
 		A10000000000000000000048 /* PreviewAllSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewAllSession.swift; sourceTree = "<group>"; };
 		A1000000000000000000004A /* PreviewAllGridView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewAllGridView.swift; sourceTree = "<group>"; };
 		A1000000000000000000004C /* CreaseOpacitySlider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CreaseOpacitySlider.swift; sourceTree = "<group>"; };
-		A10000000000000000000046 /* EyebrowMask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EyebrowMask.swift; sourceTree = "<group>"; };
-		A10000000000000000000055 /* FaceMakeupEffectBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceMakeupEffectBridge.swift; sourceTree = "<group>"; };
+		A10000000000000000000046 /* BrowShape.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowShape.swift; sourceTree = "<group>"; };
+		A10000000000000000000055 /* FaceModelRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceModelRenderer.swift; sourceTree = "<group>"; };
 		A10000000000000000000090 /* PremiumStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000092 /* MockPremiumStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockPremiumStore.swift; sourceTree = "<group>"; };
 		A10000000000000000000094 /* PaywallView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaywallView.swift; sourceTree = "<group>"; };
@@ -79,6 +103,30 @@
 		A1000000000000000000009A /* PremiumStoreFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PremiumStoreFactory.swift; sourceTree = "<group>"; };
 		A10000000000000000000071 /* Base.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Base.xcconfig; path = Config/Base.xcconfig; sourceTree = "<group>"; };
 		A10000000000000000000072 /* Secrets.example.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; name = Secrets.example.xcconfig; path = Config/Secrets.example.xcconfig; sourceTree = "<group>"; };
+		A100000000000000000000C0 /* MakeupLookEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakeupLookEditor.swift; sourceTree = "<group>"; };
+		A100000000000000000000C2 /* StoredLook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoredLook.swift; sourceTree = "<group>"; };
+		A100000000000000000000C4 /* LookLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookLibrary.swift; sourceTree = "<group>"; };
+		A100000000000000000000C6 /* LookPreset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LookPreset.swift; sourceTree = "<group>"; };
+		A100000000000000000000C8 /* PaletteCategoryRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteCategoryRow.swift; sourceTree = "<group>"; };
+		A100000000000000000000CA /* PaletteSliders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PaletteSliders.swift; sourceTree = "<group>"; };
+		A100000000000000000000CC /* LooksTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LooksTabView.swift; sourceTree = "<group>"; };
+		A100000000000000000000CE /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		A100000000000000000000D0 /* FaceLookPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceLookPreview.swift; sourceTree = "<group>"; };
+		A100000000000000000000D2 /* StudioControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioControls.swift; sourceTree = "<group>"; };
+		A100000000000000000000D4 /* ShareLookSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShareLookSheet.swift; sourceTree = "<group>"; };
+		A100000000000000000000E2 /* MakeupFinish.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakeupFinish.swift; sourceTree = "<group>"; };
+		A100000000000000000000E4 /* MakeupRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MakeupRenderer.swift; sourceTree = "<group>"; };
+		A100000000000000000000E6 /* StudioMakeupBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioMakeupBridge.swift; sourceTree = "<group>"; };
+		A100000000000000000000E8 /* RealProduct.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealProduct.swift; sourceTree = "<group>"; };
+		A100000000000000000000EA /* BrowShapeRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowShapeRow.swift; sourceTree = "<group>"; };
+		A100000000000000000000EC /* TouchUpTabView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchUpTabView.swift; sourceTree = "<group>"; };
+		A100000000000000000000EE /* FaceGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FaceGeometry.swift; sourceTree = "<group>"; };
+		A100000000000000000000F0 /* PhotoMaskBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoMaskBuilder.swift; sourceTree = "<group>"; };
+		A100000000000000000000F2 /* PhotoCompositor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoCompositor.swift; sourceTree = "<group>"; };
+		A100000000000000000000F4 /* PhotoRenderer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoRenderer.swift; sourceTree = "<group>"; };
+		A100000000000000000000F6 /* PhotoViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoViews.swift; sourceTree = "<group>"; };
+		A100000000000000000000F8 /* StudioLight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StudioLight.swift; sourceTree = "<group>"; };
+		A100000000000000000000FA /* MirrorLight.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MirrorLight.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -116,6 +164,7 @@
 		A10000000000000000000003 /* MakeupPalette */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000E0 /* Photo */,
 				A10000000000000000000007 /* MakeupPaletteApp.swift */,
 				A10000000000000000000008 /* ContentView.swift */,
 				A10000000000000000000057 /* Face */,
@@ -141,6 +190,9 @@
 		A10000000000000000000017 /* Camera */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000FA /* MirrorLight.swift */,
+				A100000000000000000000D4 /* ShareLookSheet.swift */,
+				A100000000000000000000D2 /* StudioControls.swift */,
 				A10000000000000000000018 /* CameraPreviewView.swift */,
 				A10000000000000000000019 /* MockCameraFeedView.swift */,
 				A10000000000000000000026 /* MockCameraEffectsView.swift */,
@@ -152,7 +204,8 @@
 		A10000000000000000000057 /* Face */ = {
 			isa = PBXGroup;
 			children = (
-				A10000000000000000000055 /* FaceMakeupEffectBridge.swift */,
+				A100000000000000000000D0 /* FaceLookPreview.swift */,
+				A10000000000000000000055 /* FaceModelRenderer.swift */,
 			);
 			path = Face;
 			sourceTree = "<group>";
@@ -160,6 +213,15 @@
 		A10000000000000000000034 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000F8 /* StudioLight.swift */,
+				A100000000000000000000E8 /* RealProduct.swift */,
+				A100000000000000000000E6 /* StudioMakeupBridge.swift */,
+				A100000000000000000000E4 /* MakeupRenderer.swift */,
+				A100000000000000000000E2 /* MakeupFinish.swift */,
+				A100000000000000000000C6 /* LookPreset.swift */,
+				A100000000000000000000C4 /* LookLibrary.swift */,
+				A100000000000000000000C2 /* StoredLook.swift */,
+				A100000000000000000000C0 /* MakeupLookEditor.swift */,
 				A1000000000000000000001C /* MakeupCategory.swift */,
 				A1000000000000000000001D /* MakeupColor.swift */,
 				A1000000000000000000001E /* MakeupSwatch.swift */,
@@ -169,7 +231,7 @@
 				A10000000000000000000022 /* MockMakeupEffectBridge.swift */,
 				A10000000000000000000044 /* MakeupLook.swift */,
 				A10000000000000000000048 /* PreviewAllSession.swift */,
-				A10000000000000000000046 /* EyebrowMask.swift */,
+				A10000000000000000000046 /* BrowShape.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -177,6 +239,12 @@
 		A10000000000000000000035 /* Palette */ = {
 			isa = PBXGroup;
 			children = (
+				A100000000000000000000EC /* TouchUpTabView.swift */,
+				A100000000000000000000EA /* BrowShapeRow.swift */,
+				A100000000000000000000CE /* OnboardingView.swift */,
+				A100000000000000000000CC /* LooksTabView.swift */,
+				A100000000000000000000CA /* PaletteSliders.swift */,
+				A100000000000000000000C8 /* PaletteCategoryRow.swift */,
 				A10000000000000000000023 /* MakeupColor+SwiftUI.swift */,
 				A10000000000000000000024 /* PaletteTypography.swift */,
 				A1000000000000000000004C /* CreaseOpacitySlider.swift */,
@@ -206,6 +274,18 @@
 				A1000000000000000000009A /* PremiumStoreFactory.swift */,
 			);
 			path = Premium;
+			sourceTree = "<group>";
+		};
+		A100000000000000000000E0 /* Photo */ = {
+			isa = PBXGroup;
+			children = (
+				A100000000000000000000F6 /* PhotoViews.swift */,
+				A100000000000000000000F4 /* PhotoRenderer.swift */,
+				A100000000000000000000F2 /* PhotoCompositor.swift */,
+				A100000000000000000000F0 /* PhotoMaskBuilder.swift */,
+				A100000000000000000000EE /* FaceGeometry.swift */,
+			);
+			path = Photo;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -286,6 +366,30 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A100000000000000000000FB /* MirrorLight.swift in Sources */,
+				A100000000000000000000F9 /* StudioLight.swift in Sources */,
+				A100000000000000000000F7 /* PhotoViews.swift in Sources */,
+				A100000000000000000000F5 /* PhotoRenderer.swift in Sources */,
+				A100000000000000000000F3 /* PhotoCompositor.swift in Sources */,
+				A100000000000000000000F1 /* PhotoMaskBuilder.swift in Sources */,
+				A100000000000000000000EF /* FaceGeometry.swift in Sources */,
+				A100000000000000000000ED /* TouchUpTabView.swift in Sources */,
+				A100000000000000000000EB /* BrowShapeRow.swift in Sources */,
+				A100000000000000000000E9 /* RealProduct.swift in Sources */,
+				A100000000000000000000E7 /* StudioMakeupBridge.swift in Sources */,
+				A100000000000000000000E5 /* MakeupRenderer.swift in Sources */,
+				A100000000000000000000E3 /* MakeupFinish.swift in Sources */,
+				A100000000000000000000D5 /* ShareLookSheet.swift in Sources */,
+				A100000000000000000000D3 /* StudioControls.swift in Sources */,
+				A100000000000000000000D1 /* FaceLookPreview.swift in Sources */,
+				A100000000000000000000CF /* OnboardingView.swift in Sources */,
+				A100000000000000000000CD /* LooksTabView.swift in Sources */,
+				A100000000000000000000CB /* PaletteSliders.swift in Sources */,
+				A100000000000000000000C9 /* PaletteCategoryRow.swift in Sources */,
+				A100000000000000000000C7 /* LookPreset.swift in Sources */,
+				A100000000000000000000C5 /* LookLibrary.swift in Sources */,
+				A100000000000000000000C3 /* StoredLook.swift in Sources */,
+				A100000000000000000000C1 /* MakeupLookEditor.swift in Sources */,
 				A1000000000000000000000B /* MakeupPaletteApp.swift in Sources */,
 				A1000000000000000000000C /* ContentView.swift in Sources */,
 				A1000000000000000000001A /* CameraPreviewView.swift in Sources */,
@@ -308,8 +412,8 @@
 				A10000000000000000000049 /* PreviewAllSession.swift in Sources */,
 				A1000000000000000000004B /* PreviewAllGridView.swift in Sources */,
 				A1000000000000000000004D /* CreaseOpacitySlider.swift in Sources */,
-				A10000000000000000000047 /* EyebrowMask.swift in Sources */,
-				A10000000000000000000056 /* FaceMakeupEffectBridge.swift in Sources */,
+				A10000000000000000000047 /* BrowShape.swift in Sources */,
+				A10000000000000000000056 /* FaceModelRenderer.swift in Sources */,
 				A10000000000000000000091 /* PremiumStore.swift in Sources */,
 				A10000000000000000000093 /* MockPremiumStore.swift in Sources */,
 				A10000000000000000000095 /* PaywallView.swift in Sources */,

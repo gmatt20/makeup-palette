@@ -21,7 +21,7 @@ actor MakeupTextureComposer {
 
     init(resources: URL) { self.resources = resources }
 
-    func compose(_ look: MakeupLook) throws -> CGImage {
+    func compose(_ look: MakeupLook, light: LightGain = .neutral) throws -> CGImage {
         if source.isEmpty {
             let image = try readImage(resources.appendingPathComponent("base-color.jpg"))
             width = image.width
@@ -53,13 +53,34 @@ actor MakeupTextureComposer {
                 let luminance = (0.2126 * Double(source[offset])
                     + 0.7152 * Double(source[offset + 1])
                     + 0.0722 * Double(source[offset + 2])) / 255
+                // A cheap integer hash of the texel position: stable between composites, so
+                // shimmer flecks don't crawl when another product changes.
+                var hash = UInt32(truncatingIfNeeded: offset) &* 2654435761
+                hash ^= hash >> 15
+                hash = hash &* 2246822519
+                hash ^= hash >> 13
+                let shine = MakeupBlend.shine(
+                    finish: style.finish, originalLuminance: luminance, mask: entry.mask,
+                    intensity: style.intensity, sparkle: Double(hash % 10_000) / 10_000)
                 for channel in 0..<3 {
-                    let value = 255 * MakeupBlend.channel(
+                    let value = 255 * (MakeupBlend.channel(
                         accumulated: Double(pixels[offset + channel]) / 255, color: color[channel],
                         originalLuminance: luminance, mask: entry.mask,
-                        intensity: style.intensity)
+                        intensity: style.intensity, finish: style.finish) + shine)
                     pixels[offset + channel] = UInt8(min(255, max(0, value.rounded())))
                 }
+            }
+        }
+        if light != .neutral {
+            // The light falls on everything, makeup included, so it goes on last. A lookup
+            // table per channel keeps this to one cheap pass over the atlas.
+            let tables = [light.red, light.green, light.blue].map { gain in
+                (0...255).map { UInt8(min(255, (Double($0) * gain).rounded())) }
+            }
+            for offset in stride(from: 0, to: pixels.count, by: 4) {
+                pixels[offset] = tables[0][Int(pixels[offset])]
+                pixels[offset + 1] = tables[1][Int(pixels[offset + 1])]
+                pixels[offset + 2] = tables[2][Int(pixels[offset + 2])]
             }
         }
         guard let provider = CGDataProvider(data: Data(pixels) as CFData),

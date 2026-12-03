@@ -38,7 +38,7 @@ struct MockCameraEffectsView: View {
       EffectBadge(title: option.category.title, option: option)
     }
 
-    if let mask = look.eyebrowMask {
+    if let mask = look.browShape {
       MaskBadge(title: "Brow Shape", mask: mask)
     }
   }
@@ -74,7 +74,7 @@ private struct EffectBadge: View {
 
 private struct MaskBadge: View {
   var title: String
-  var mask: EyebrowMask
+  var mask: BrowShape
 
   var body: some View {
     HStack(spacing: 7) {

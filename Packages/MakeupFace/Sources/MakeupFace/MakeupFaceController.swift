@@ -29,6 +29,8 @@ public enum FacePreviewError: LocalizedError {
 @MainActor
 public final class MakeupFaceController: ObservableObject {
     @Published public private(set) var look = MakeupLook()
+    /// The light the face is drawn under. Not saved with the look.
+    @Published public private(set) var light = LightGain.neutral
     @Published public var selectedTreatment: Treatment = .lipstick
     @Published public private(set) var status: FacePreviewStatus = .loading
     @Published public private(set) var isUpdating = false
@@ -40,7 +42,8 @@ public final class MakeupFaceController: ObservableObject {
 
     public let supportedTreatments = Treatment.allCases
     let view: FaceRenderView
-    private let store: LookStore
+    /// Nil for ephemeral controllers (side-by-side previews) that never save or restore a look.
+    private let store: LookStore?
     private let composer: MakeupTextureComposer?
     private let resources: URL?
     private let pivot = Entity()
@@ -50,11 +53,16 @@ public final class MakeupFaceController: ObservableObject {
     private var startedLoading = false
 
     /// Use a distinct URL when embedding multiple independent saved looks or running tests.
-    public init(savedLookURL: URL? = nil) {
-        let url = savedLookURL ?? FileManager.default.urls(for: .applicationSupportDirectory,
-                                                         in: .userDomainMask)[0]
-            .appendingPathComponent("MakeupFace/latest-look.json")
-        store = LookStore(url: url)
+    /// Pass `persistsLook: false` for throwaway previews: nothing is restored or written to disk.
+    public init(savedLookURL: URL? = nil, persistsLook: Bool = true) {
+        if persistsLook {
+            let url = savedLookURL ?? FileManager.default.urls(for: .applicationSupportDirectory,
+                                                             in: .userDomainMask)[0]
+                .appendingPathComponent("MakeupFace/latest-look.json")
+            store = LookStore(url: url)
+        } else {
+            store = nil
+        }
         // A stripped or mis-copied resource bundle must surface as a load failure, not a crash
         // and not a silently blank face (PRD section 7).
         // Folder is named "FaceAssets" (not "Resources"): a bundle subfolder
@@ -62,10 +70,12 @@ public final class MakeupFaceController: ObservableObject {
         // makes codesign reject the resource bundle on iOS.
         let bundled = Bundle.module.resourceURL?.appendingPathComponent("FaceAssets")
         resources = bundled
-        composer = bundled.map(MakeupTextureComposer.init(resources:))
+        // Shared per resource folder: the decoded atlas and mask coverage are identical for
+        // every controller, so previews reuse them instead of decoding their own copies.
+        composer = bundled.map(FaceAssetCache.composer(for:))
         view = FaceRenderView(frame: .zero, cameraMode: .nonAR, automaticallyConfigureSession: false)
         view.environment.background = .color(UIColor(red: 0.10, green: 0.085, blue: 0.10, alpha: 1))
-        do { look = try store.load() }
+        do { if let store { look = try store.load() } }
         catch {
             persistenceWarning = "The saved look could not be restored: \(error.localizedDescription) "
                 + "The original face is shown. Your saved file remains untouched until you edit or reset."
@@ -87,10 +97,8 @@ public final class MakeupFaceController: ObservableObject {
             return
         }
         do {
-            let entity = try await loadModel(resources.appendingPathComponent("Face.usdz"))
-            let original = try await composer.compose(MakeupLook())
-            let originalTexture = try TextureResource.generate(from: original, withName: nil,
-                                                                options: .init(semantic: .color))
+            let entity = try await FaceAssetCache.model(at: resources.appendingPathComponent("Face.usdz"))
+            let originalTexture = try await FaceAssetCache.originalTexture(for: resources, composer: composer)
             let edited: TextureResource
             if look.treatments.isEmpty { edited = originalTexture }
             else {
@@ -122,8 +130,9 @@ public final class MakeupFaceController: ObservableObject {
         }
     }
 
-    public func setMakeup(_ treatment: Treatment, color: MakeupColor, intensity: Double) async throws {
-        let style = try MakeupStyle(color: color, intensity: intensity)
+    public func setMakeup(_ treatment: Treatment, color: MakeupColor, intensity: Double,
+                          finish: Finish = .satin) async throws {
+        let style = try MakeupStyle(color: color, intensity: intensity, finish: finish)
         var candidate = look
         candidate.set(treatment, style: style)
         try await commit(candidate)
@@ -136,6 +145,55 @@ public final class MakeupFaceController: ObservableObject {
     }
 
     public func resetAll() async throws { try await commit(MakeupLook()) }
+
+    /// Replaces the whole look in one composite. Prefer this over a series of `setMakeup` calls
+    /// when several treatments change together: one texture is built instead of one per treatment.
+    public func setLook(_ look: MakeupLook) async throws { try await commit(look) }
+
+    /// Relights the face. Both the made-up and the bare ("original") textures are redrawn, so
+    /// a before/after comparison stays under the same light.
+    public func setLight(_ light: LightGain) async throws {
+        guard light != self.light else { return }
+        guard let composer, let resources else { throw Self.missingResources }
+        guard status == .ready else { throw FacePreviewError.notReady }
+        guard !isUpdating else { throw FacePreviewError.busy }
+        isUpdating = true
+        defer { isUpdating = false }
+        do {
+            let original: TextureResource
+            if light == .neutral {
+                original = try await FaceAssetCache.originalTexture(for: resources, composer: composer)
+            } else {
+                original = try TextureResource.generate(
+                    from: try await composer.compose(MakeupLook(), light: light),
+                    withName: nil, options: .init(semantic: .color))
+            }
+            let edited: TextureResource
+            if look.treatments.isEmpty {
+                edited = original
+            } else {
+                edited = try TextureResource.generate(
+                    from: try await composer.compose(look, light: light),
+                    withName: nil, options: .init(semantic: .color))
+            }
+            originalTexture = original
+            editedTexture = edited
+            self.light = light
+            applyTexture(showsOriginal ? original : edited)
+            commandError = nil
+        } catch {
+            commandError = error.localizedDescription
+            throw error
+        }
+    }
+
+    /// The portrait as currently rendered, for sharing. Nil until the face is ready and on screen.
+    public func snapshot() async -> UIImage? {
+        guard status == .ready, view.window != nil else { return nil }
+        return await withCheckedContinuation { continuation in
+            view.snapshot(saveToHDR: false) { continuation.resume(returning: $0) }
+        }
+    }
 
     /// Comparison never changes or saves makeup settings.
     public func setComparison(_ showOriginal: Bool) {
@@ -160,11 +218,11 @@ public final class MakeupFaceController: ObservableObject {
         isUpdating = true
         defer { isUpdating = false }
         do {
-            let image = try await composer.compose(candidate)
+            let image = try await composer.compose(candidate, light: light)
             let texture = try TextureResource.generate(from: image, withName: nil,
                                                        options: .init(semantic: .color))
             // Save only after a complete texture exists. Failed commands keep the previous look visible.
-            try store.save(candidate)
+            try store?.save(candidate)
             editedTexture = texture
             look = candidate
             if !showsOriginal { applyTexture(texture) }
@@ -198,10 +256,55 @@ public final class MakeupFaceController: ObservableObject {
         apply(to: model)
     }
 
-    private func loadModel(_ url: URL) async throws -> Entity {
-        // Prefer the async initializer over a Combine publisher bridged through a continuation:
-        // a cancelled continuation would never resume, leaving status == .loading and blocking retry.
-        try await Entity(contentsOf: url)
+}
+
+/// Loads the heavy face assets once and shares them between controllers.
+///
+/// The portrait is ~558k triangles with a 2048² atlas. Side-by-side previews used to parse and
+/// decode all of that per controller; now each controller gets a clone that shares the mesh,
+/// plus the shared composer and bare-face texture.
+@MainActor
+enum FaceAssetCache {
+    private static var models: [URL: Task<Entity, Error>] = [:]
+    private static var composers: [URL: MakeupTextureComposer] = [:]
+    private static var originals: [URL: TextureResource] = [:]
+
+    static func composer(for resources: URL) -> MakeupTextureComposer {
+        if let composer = composers[resources] { return composer }
+        let composer = MakeupTextureComposer(resources: resources)
+        composers[resources] = composer
+        return composer
+    }
+
+    /// A fresh clone of the model at `url`. The unstructured task is not tied to any view's
+    /// lifetime, so a layout change mid-load cannot cancel it for every waiting controller.
+    static func model(at url: URL) async throws -> Entity {
+        let load: Task<Entity, Error>
+        if let existing = models[url] {
+            load = existing
+        } else {
+            // Prefer the async initializer over a Combine publisher bridged through a
+            // continuation: a cancelled continuation would never resume and block retry.
+            load = Task { @MainActor in try await Entity(contentsOf: url) }
+            models[url] = load
+        }
+        do {
+            return try await load.value.clone(recursive: true)
+        } catch {
+            // Forget the failed load so a retry starts over.
+            models[url] = nil
+            throw error
+        }
+    }
+
+    static func originalTexture(for resources: URL,
+                                composer: MakeupTextureComposer) async throws -> TextureResource {
+        if let texture = originals[resources] { return texture }
+        let image = try await composer.compose(MakeupLook())
+        let texture = try TextureResource.generate(from: image, withName: nil,
+                                                   options: .init(semantic: .color))
+        originals[resources] = texture
+        return texture
     }
 }
 

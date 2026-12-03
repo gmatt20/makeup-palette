@@ -77,7 +77,22 @@ public struct MakeupFacePreview: View {
             }
         }
         .clipShape(RoundedRectangle(cornerRadius: 18))
-        .task { await controller.load() }
+        .onAppear {
+            // `.task` is cancelled while the layout / fold / trait collection is
+            // still settling — the asset load then surfaces the cancellation as
+            // `Swift.CancellationError`, leaving the face wedged in `.failed`.
+            // A plain `Task` isn't tied to the view's lifetime, so it survives
+            // and can retry cleanly.
+            Task { @MainActor in
+                await controller.load()
+                var attempts = 0
+                while case .failed = controller.status, attempts < 3 {
+                    attempts += 1
+                    try? await Task.sleep(nanoseconds: 500_000_000)
+                    await controller.load()
+                }
+            }
+        }
     }
 
     private func rotationButton(_ label: String, icon: String, yaw: Float, pitch: Float) -> some View {

@@ -1,17 +1,36 @@
 import SwiftUI
 
+/// The white makeup panel: a header with undo/redo/reset, a tab per face area
+/// plus a Looks tab, and the master opacity control placed by the layout.
+///
+/// Talks to the renderer only through `Bridge` — see `MakeupEffectBridge`.
 struct MakeupPaletteView<Bridge: MakeupEffectBridge>: View {
   var bridge: Bridge
   var premium: any PremiumStore
+  var library: LookLibrary
   /// Asks the layout to open the 2×2 "Preview All" grid for a category.
   var onPreviewAll: (MakeupCategory) -> Void
 
   @State private var editingOption: MakeupOption?
   @State private var editingCategory: MakeupCategory?
   @State private var showPaywall = false
+  // Scene storage, not @State: the whole studio is swapped out for the Preview
+  // All grid, and the palette should come back on the tab the user left.
+  @SceneStorage("palette.selectedTab") private var selectedTabID = PaletteTab.group(.lips).id
 
   // Chosen by the layout from fold + orientation so opacity hugs the hinge.
   @Environment(\.opacityPlacement) private var opacityPlacement
+
+  /// Touch Up only appears when the active renderer can retouch.
+  private var tabs: [PaletteTab] {
+    MakeupGroup.allCases.map(PaletteTab.group)
+      + (bridge.capabilities.contains(.touchUps) ? [.touchUp] : [])
+      + [.looks]
+  }
+
+  private var selectedTab: PaletteTab {
+    tabs.first { $0.id == selectedTabID } ?? .group(.lips)
+  }
 
   var body: some View {
     placedContent
@@ -19,6 +38,8 @@ struct MakeupPaletteView<Bridge: MakeupEffectBridge>: View {
       .background(.white)
       .foregroundStyle(.black)
       .environment(\.colorScheme, .light)
+      // Ids only, so streaming a recolor doesn't buzz on every drag tick.
+      .sensoryFeedback(.selection, trigger: bridge.look.effects.mapValues(\.id))
       .sheet(item: $editingOption) { option in
         SwatchColorEditor(option: option) { recolored in
           if let category = editingCategory {
@@ -38,7 +59,7 @@ struct MakeupPaletteView<Bridge: MakeupEffectBridge>: View {
     case .leading:
       HStack(spacing: 0) {
         verticalOpacity
-        makeupList
+        paletteBody
       }
     case .top:
       VStack(spacing: 0) {
@@ -46,18 +67,18 @@ struct MakeupPaletteView<Bridge: MakeupEffectBridge>: View {
           .padding(.horizontal, 20)
           .padding(.top, 14)
           .padding(.bottom, 6)
-        makeupList
+        paletteBody
       }
     case .bottom:
       VStack(spacing: 0) {
-        makeupList
+        paletteBody
         horizontalOpacity
           .padding(.horizontal, 20)
           .padding(.top, 6)
           .padding(.bottom, 16)
       }
     case .crease:
-      makeupList
+      paletteBody
     }
   }
 
@@ -72,327 +93,280 @@ struct MakeupPaletteView<Bridge: MakeupEffectBridge>: View {
     HorizontalOpacitySlider(opacity: bridge.opacity) { bridge.applyOpacity($0) }
   }
 
-  private var makeupList: some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: 28) {
-        Text("Makeup")
-          .font(PaletteTypography.title)
-          .padding(.horizontal, 20)
-
-        ForEach(MakeupCategory.allCases) { category in
-          PaletteCategoryRow(
-            category: category,
-            options: MakeupCatalog.options(for: category),
-            appliedOption: bridge.selectedOption(for: category),
-            isSubscribed: premium.isSubscribed,
-            onSelect: { option in
-              bridge.select(option, for: category)
-            },
-            onEdit: { option in
-              // Make the swatch active so color tweaks preview live on the FC.
-              bridge.select(option, for: category)
-              editingCategory = category
-              editingOption = option
-            },
-            onLocked: { showPaywall = true },
-            onPreviewAll: { onPreviewAll(category) }
-          )
-        }
-      }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(.vertical, 24)
-    }
-    .scrollIndicators(.hidden)
-  }
-}
-
-private struct PaletteCategoryRow: View {
-  var category: MakeupCategory
-  var options: [MakeupOption]
-  var appliedOption: MakeupOption?
-  var isSubscribed: Bool
-  var onSelect: (MakeupOption?) -> Void
-  var onEdit: (MakeupOption) -> Void
-  var onLocked: () -> Void
-  var onPreviewAll: () -> Void
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Text(category.title)
-        .font(PaletteTypography.section)
-        .padding(.horizontal, 20)
-
-      ScrollView(.horizontal) {
-        HStack(spacing: 10) {
-          PaletteSwatchButton(
-            category: category,
-            option: nil,
-            isSelected: appliedOption == nil,
-            isLocked: false,
-            onSelect: { onSelect(nil) },
-            onEdit: {},
-            onLocked: onLocked
-          )
-
-          PreviewAllButton(category: category, action: onPreviewAll)
-
-          ForEach(options) { option in
-            let isSelected = appliedOption?.id == option.id
-            // When selected, show the live (possibly recolored) applied color.
-            let display = isSelected ? (appliedOption ?? option) : option
-            PaletteSwatchButton(
-              category: category,
-              option: display,
-              isSelected: isSelected,
-              isLocked: option.isPremium && !isSubscribed,
-              onSelect: { onSelect(option) },
-              onEdit: { onEdit(display) },
-              onLocked: onLocked
+  private var paletteBody: some View {
+    VStack(spacing: 0) {
+      header
+      tabBar
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: 26) {
+          switch selectedTab {
+          case .looks:
+            LooksTabView(
+              bridge: bridge,
+              library: library,
+              isSubscribed: premium.isSubscribed,
+              onLocked: { showPaywall = true }
             )
+          case .touchUp:
+            TouchUpTabView(touchUps: bridge.look.touchUps) { bridge.setTouchUps($0) }
+          case .group(let group):
+            if group == .skin, let skinTone = bridge.skinTone {
+              SkinMatchButton { matchSkin(skinTone) }
+            }
+            ForEach(group.categories) { category in
+              categoryRow(category)
+              if category == .brow {
+                browShapeSection
+              }
+            }
           }
         }
-        .padding(.horizontal, 20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 18)
+        .padding(.bottom, 24)
       }
       .scrollIndicators(.hidden)
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
-  }
-}
-
-private struct PaletteSwatchButton: View {
-  var category: MakeupCategory
-  var option: MakeupOption?
-  var isSelected: Bool
-  var isLocked: Bool
-  var onSelect: () -> Void
-  var onEdit: () -> Void
-  var onLocked: () -> Void
-
-  @Environment(\.swatchReflection) private var reflection
-
-  private static let premiumGold = Color(red: 0.83, green: 0.62, blue: 0.16)
-
-  private var isEditable: Bool { option?.editableColor != nil }
-
-  private var borderColor: Color {
-    if isLocked { return Self.premiumGold }
-    return isSelected ? .black : Color(white: 0.8)
   }
 
-  private var borderWidth: CGFloat {
-    isLocked ? 2 : (isSelected ? 2 : 1)
+  private var header: some View {
+    HStack(spacing: 4) {
+      Text("Makeup")
+        .font(PaletteTypography.title)
+
+      Spacer(minLength: 8)
+
+      HeaderButton(title: "Undo", systemImage: "arrow.uturn.backward", isEnabled: bridge.canUndo) {
+        bridge.undo()
+      }
+      HeaderButton(title: "Redo", systemImage: "arrow.uturn.forward", isEnabled: bridge.canRedo) {
+        bridge.redo()
+      }
+      // No confirmation: a reset is one undo away.
+      HeaderButton(title: "Remove All Makeup", systemImage: "trash", isEnabled: !bridge.look.isEmpty) {
+        bridge.resetAll()
+      }
+    }
+    .padding(.leading, 20)
+    .padding(.trailing, 12)
+    .padding(.top, 16)
   }
 
-  var body: some View {
-    VStack(spacing: 8) {
-      ZStack {
-        RoundedRectangle(cornerRadius: 14)
-          .fill(Color(white: 0.95))
-
-        swatchContent
-
-        if isLocked {
-          Image(systemName: "lock.fill")
-            .font(.system(size: 17, weight: .bold))
-            .foregroundStyle(Self.premiumGold)
-            .padding(6)
-            .background(.white.opacity(0.85), in: Circle())
+  private var tabBar: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: 8) {
+        ForEach(tabs) { tab in
+          TabChip(
+            title: tab.title,
+            systemImage: tab.systemImage,
+            isSelected: tab == selectedTab,
+            activeCount: activeCount(in: tab)
+          ) {
+            withAnimation(.snappy(duration: 0.2)) { selectedTabID = tab.id }
+          }
         }
       }
-      .frame(width: 66, height: 66)
-      .clipShape(RoundedRectangle(cornerRadius: 14))
-      .overlay {
-        RoundedRectangle(cornerRadius: 14)
-          .strokeBorder(borderColor, lineWidth: borderWidth)
-      }
+      .padding(.leading, 20)
+      // Extra room so the last tab can scroll clear of the status-bar items
+      // that overlap the palette's top corner in landscape.
+      .padding(.trailing, 64)
+      .padding(.vertical, 10)
+    }
+    .scrollIndicators(.hidden)
+  }
 
-      Text(option?.name ?? "None")
-        .font(PaletteTypography.label)
-        .lineLimit(1)
-    }
-    .frame(width: 90, height: 104)
-    .swatchReflectionEffect(reflection)
-    .contentShape(Rectangle())
-    // Locked premium -> paywall; otherwise press applies, hold edits color.
-    .onTapGesture { isLocked ? onLocked() : onSelect() }
-    .onLongPressGesture(minimumDuration: 0.35) {
-      if isLocked {
-        onLocked()
-      } else if isEditable {
-        onEdit()
-      }
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityAddTraits(.isButton)
-    .accessibilityLabel("\(category.title), \(option?.name ?? "None")\(isLocked ? ", premium locked" : "")")
-    .accessibilityValue(isSelected ? "Selected" : "Not selected")
-    .accessibilityAction(named: isLocked ? "Unlock premium" : "Edit color") {
-      if isLocked {
-        onLocked()
-      } else if isEditable {
-        onEdit()
-      }
+  /// How many things in the tab are currently applied.
+  private func activeCount(in tab: PaletteTab) -> Int {
+    switch tab {
+    case .looks:
+      0
+    case .touchUp:
+      (bridge.look.touchUps.skinSmoothing > 0 ? 1 : 0) + (bridge.look.touchUps.teethWhitening > 0 ? 1 : 0)
+    case .group(let group):
+      group.categories.count { bridge.selectedOption(for: $0) != nil }
     }
   }
 
   @ViewBuilder
-  private var swatchContent: some View {
-    if let option {
-      switch option.swatch {
-      case .color(let color):
-        Color(makeupColor: color)
-      case .png(let assetName):
-        Image(assetName)
-          .resizable()
-          .scaledToFill()
+  private var browShapeSection: some View {
+    if bridge.capabilities.contains(.browShapes) {
+      BrowShapeRow(selected: bridge.look.browShape) { shape in
+        // A shape is only the outline; give it a color to fill if none is on.
+        if shape != nil, bridge.selectedOption(for: .brow) == nil {
+          bridge.select(MakeupCatalog.browOptions[1], for: .brow)
+        }
+        bridge.setBrowShape(shape)
       }
     } else {
-      Text("—")
-        .font(.title2)
+      Text("Brow shapes work on your own photo. Tap the photo button on the camera to add one.")
+        .font(PaletteTypography.label)
         .foregroundStyle(.secondary)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 20)
+    }
+  }
+
+  /// Picks the foundation closest to the measured skin tone, and a concealer
+  /// a touch lighter, the way concealer is usually chosen.
+  private func matchSkin(_ tone: MakeupColor) {
+    if let foundation = MakeupCatalog.closestOption(to: tone, in: .foundation) {
+      bridge.select(foundation, for: .foundation)
+    }
+    let lighter = MakeupColor(
+      red: min(tone.red * 1.06, 1),
+      green: min(tone.green * 1.06, 1),
+      blue: min(tone.blue * 1.06, 1)
+    )
+    if let concealer = MakeupCatalog.closestOption(to: lighter, in: .concealer) {
+      bridge.select(concealer, for: .concealer)
+    }
+  }
+
+  private func categoryRow(_ category: MakeupCategory) -> some View {
+    PaletteCategoryRow(
+      category: category,
+      options: MakeupCatalog.options(for: category),
+      appliedOption: bridge.selectedOption(for: category),
+      intensity: bridge.look.intensity(for: category),
+      finish: bridge.look.finish(for: category),
+      showsFinishes: bridge.capabilities.contains(.finishes),
+      isSubscribed: premium.isSubscribed,
+      onSelect: { option in
+        bridge.select(option, for: category)
+      },
+      onEdit: { option in
+        // Make the swatch active so color tweaks preview live on the FC.
+        bridge.select(option, for: category)
+        editingCategory = category
+        editingOption = option
+      },
+      onIntensity: { bridge.setIntensity($0, for: category) },
+      onFinish: { bridge.setFinish($0, for: category) },
+      onLocked: { showPaywall = true },
+      onPreviewAll: { onPreviewAll(category) }
+    )
+  }
+}
+
+/// A palette tab: one face area's products, retouching, or the Looks library.
+private enum PaletteTab: Hashable, Identifiable {
+  case looks
+  case touchUp
+  case group(MakeupGroup)
+
+  var id: String {
+    switch self {
+    case .looks: "looks"
+    case .touchUp: "touchUp"
+    case .group(let group): "group.\(group.rawValue)"
+    }
+  }
+
+  var title: String {
+    switch self {
+    case .looks: "Looks"
+    case .touchUp: "Touch Up"
+    case .group(let group): group.title
+    }
+  }
+
+  var systemImage: String? {
+    switch self {
+    case .looks: "sparkles"
+    case .touchUp: "wand.and.stars"
+    case .group: nil
     }
   }
 }
 
-/// Tile between "None" and the swatches that opens the 2×2 Preview All grid,
-/// trying four of the row's options on at once.
-private struct PreviewAllButton: View {
-  var category: MakeupCategory
+/// Skin tab shortcut: picks the foundation and concealer nearest the skin
+/// tone measured from the user's photo.
+private struct SkinMatchButton: View {
   var action: () -> Void
-
-  @Environment(\.swatchReflection) private var reflection
 
   var body: some View {
     Button(action: action) {
-      VStack(spacing: 8) {
-        Image(systemName: "square.grid.2x2")
-          .font(.title2)
-          .frame(width: 66, height: 66)
-          .background(Color(white: 0.95), in: RoundedRectangle(cornerRadius: 14))
-          .overlay {
-            RoundedRectangle(cornerRadius: 14)
-              .strokeBorder(Color(white: 0.8), lineWidth: 1)
-          }
-
-        Text("Preview All")
-          .font(PaletteTypography.label)
-          .lineLimit(1)
+      HStack(spacing: 10) {
+        Image(systemName: "eyedropper.halffull")
+          .font(.system(size: 17, weight: .medium))
+        VStack(alignment: .leading, spacing: 2) {
+          Text("Match My Skin")
+            .font(.custom("HelveticaNeue-Medium", size: 15, relativeTo: .subheadline))
+          Text("Picks the closest foundation and concealer from your photo. A starting point, not a guarantee.")
+            .font(.custom("HelveticaNeue", size: 12, relativeTo: .caption))
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+        Spacer(minLength: 0)
       }
-      .frame(width: 90, height: 104)
-      .contentShape(Rectangle())
+      .padding(14)
+      .background(Color(white: 0.95), in: RoundedRectangle(cornerRadius: 14))
+      .contentShape(RoundedRectangle(cornerRadius: 14))
     }
     .buttonStyle(.plain)
-    .swatchReflectionEffect(reflection)
-    .accessibilityLabel("\(category.title), Preview All")
-    .accessibilityHint("Shows four \(category.title.lowercased()) options side by side")
+    .padding(.horizontal, 20)
   }
 }
 
-/// Horizontal opacity slider for the top (portrait, at the crease) and bottom
-/// (fully open) placements. Writes straight through to the FC via `applyOpacity`.
-private struct HorizontalOpacitySlider: View {
-  var opacity: Float
-  var onChange: (Float) -> Void
+private struct TabChip: View {
+  var title: String
+  var systemImage: String?
+  var isSelected: Bool
+  var activeCount: Int
+  var action: () -> Void
 
   var body: some View {
-    HStack(spacing: 12) {
-      Text("Opacity")
-        .font(PaletteTypography.section)
-
-      Slider(
-        value: Binding(
-          get: { Double(opacity) },
-          set: { onChange(Float($0)) }
-        ),
-        in: 0...1
-      ) {
-        Text("Opacity")
-      }
-      .labelsHidden()
-      .tint(Color(red: 0.71, green: 0.32, blue: 0.43))
-
-      Text("\(Int((min(max(opacity, 0), 1) * 100).rounded()))%")
-        .font(PaletteTypography.label)
-        .monospacedDigit()
-        .frame(width: 44, alignment: .trailing)
-    }
-    .accessibilityElement(children: .combine)
-    .accessibilityHint("Adjusts all applied makeup effects")
-  }
-}
-
-/// Vertical opacity slider pinned to the palette's left edge, sitting at the
-/// hinge when the device is open in landscape at ~90°. Writes straight through
-/// to the FC via `applyOpacity` and applies to every active effect.
-private struct VerticalOpacitySlider: View {
-  var opacity: Float
-  var onChange: (Float) -> Void
-
-  private let accent = Color(red: 0.71, green: 0.32, blue: 0.43)
-  private let trackWidth: CGFloat = 8
-  private let thumbSize: CGFloat = 26
-
-  private var clamped: CGFloat { CGFloat(min(max(opacity, 0), 1)) }
-  private var percent: Int { Int((min(max(opacity, 0), 1) * 100).rounded()) }
-
-  var body: some View {
-    VStack(spacing: 10) {
-      Text("\(percent)%")
-        .font(PaletteTypography.label)
-        .monospacedDigit()
-
-      GeometryReader { geo in
-        let height = geo.size.height
-        let usable = max(height - thumbSize, 1)
-        let thumbY = (1 - clamped) * usable + thumbSize / 2
-
-        ZStack {
-          Capsule()
-            .fill(Color(white: 0.9))
-            .frame(width: trackWidth)
-
-          VStack(spacing: 0) {
-            Spacer(minLength: 0)
-            Capsule()
-              .fill(accent)
-              .frame(width: trackWidth, height: clamped * usable + thumbSize / 2)
-          }
-
-          Circle()
-            .fill(.white)
-            .frame(width: thumbSize, height: thumbSize)
-            .overlay { Circle().strokeBorder(accent, lineWidth: 2) }
-            .shadow(color: .black.opacity(0.15), radius: 2, y: 1)
-            .position(x: geo.size.width / 2, y: thumbY)
+    Button(action: action) {
+      HStack(spacing: 6) {
+        if let systemImage {
+          Image(systemName: systemImage)
+            .font(.system(size: 13, weight: .semibold))
         }
-        .frame(width: geo.size.width, height: height)
-        .contentShape(Rectangle())
-        .gesture(
-          DragGesture(minimumDistance: 0)
-            .onChanged { value in
-              let y = min(max(value.location.y - thumbSize / 2, 0), usable)
-              onChange(Float(1 - (y / usable)))
-            }
-        )
+        Text(title)
+          .font(.custom("HelveticaNeue-Medium", size: 15, relativeTo: .subheadline))
+        if activeCount > 0 {
+          Text("\(activeCount)")
+            .font(.custom("HelveticaNeue-Bold", size: 11, relativeTo: .caption2))
+            .monospacedDigit()
+            .foregroundStyle(isSelected ? .black : .white)
+            .frame(minWidth: 18, minHeight: 18)
+            .background(isSelected ? .white : PaletteStyle.accent, in: Capsule())
+        }
       }
-      .frame(maxWidth: .infinity)
-
-      Text("Opacity")
-        .font(.custom("HelveticaNeue-Bold", size: 12))
-        .fixedSize()
-        .rotationEffect(.degrees(-90))
-        .frame(height: 64)
+      .foregroundStyle(isSelected ? .white : .black)
+      .padding(.horizontal, 14)
+      .frame(minHeight: 36)
+      .background(isSelected ? Color.black : Color(white: 0.94), in: Capsule())
+      .contentShape(Capsule())
     }
-    .accessibilityElement()
-    .accessibilityLabel("Opacity")
-    .accessibilityValue("\(percent) percent")
-    .accessibilityHint("Adjusts all applied makeup effects")
-    .accessibilityAdjustableAction { direction in
-      switch direction {
-      case .increment: onChange(min(opacity + 0.05, 1))
-      case .decrement: onChange(max(opacity - 0.05, 0))
-      default: break
-      }
-    }
+    .buttonStyle(.plain)
+    .accessibilityLabel(title)
+    .accessibilityValue(activeCount > 0 ? "\(activeCount) applied" : "")
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
   }
+}
+
+private struct HeaderButton: View {
+  var title: String
+  var systemImage: String
+  var isEnabled: Bool
+  var action: () -> Void
+
+  var body: some View {
+    Button(title, systemImage: systemImage, action: action)
+      .labelStyle(.iconOnly)
+      .font(.system(size: 17, weight: .medium))
+      .frame(width: 40, height: 40)
+      .contentShape(Rectangle())
+      .buttonStyle(.plain)
+      .foregroundStyle(isEnabled ? .black : Color(white: 0.78))
+      .disabled(!isEnabled)
+  }
+}
+
+/// Colors shared by palette components.
+enum PaletteStyle {
+  static let accent = Color(red: 0.71, green: 0.32, blue: 0.43)
+  static let premiumGold = Color(red: 0.83, green: 0.62, blue: 0.16)
 }

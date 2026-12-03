@@ -1,64 +1,41 @@
-import Foundation
 import Observation
+import UIKit
 
+/// A bridge with no renderer behind it: it edits, saves, and restores the look
+/// so the palette works on its own. Pair it with `MockCameraEffectsView`, which
+/// draws the look as badges.
 @MainActor
 @Observable
-final class MockMakeupEffectBridge: MakeupEffectBridge {
-  private(set) var browEffect: MakeupOption?
-  private(set) var blushEffect: MakeupOption?
-  private(set) var lipsEffect: MakeupOption?
-  private(set) var eyebrowMask: EyebrowMask?
-  private(set) var opacity: Float
+final class MockMakeupEffectBridge: LookEditingBridge {
+  var editor: MakeupLookEditor
+  private(set) var isShowingOriginal = false
+  private(set) var light = StudioLight.off
 
-  @ObservationIgnored private let defaults: UserDefaults
-  private static let opacityKey = "makeup.globalOpacity"
+  let isRendering = false
+  let renderError: String? = nil
+  let capabilities: RendererCapabilities = []
+  let skinTone: MakeupColor? = nil
+
+  @ObservationIgnored private let persistence: LookPersistence
 
   init(defaults: UserDefaults = .standard) {
-    self.defaults = defaults
-    let savedOpacity = defaults.object(forKey: Self.opacityKey) == nil
-      ? 1
-      : defaults.float(forKey: Self.opacityKey)
-    opacity = savedOpacity.isFinite ? min(max(savedOpacity, 0), 1) : 1
+    persistence = LookPersistence(defaults: defaults)
+    editor = MakeupLookEditor(look: persistence.load())
   }
 
-  func applyBrowEffect(_ option: MakeupOption) {
-    guard option.category == .brow else { return }
-    browEffect = option
+  func lookDidChange() {
+    persistence.save(look)
   }
 
-  func disableBrowEffect() {
-    browEffect = nil
+  func setShowingOriginal(_ showing: Bool) {
+    isShowingOriginal = showing
   }
 
-  func applyBlushEffect(_ option: MakeupOption) {
-    guard option.category == .blush else { return }
-    blushEffect = option
+  func setLight(_ light: StudioLight) {
+    self.light = light
   }
 
-  func disableBlushEffect() {
-    blushEffect = nil
-  }
+  func retryRender() {}
 
-  func applyLipsEffect(_ option: MakeupOption) {
-    guard option.category == .lips else { return }
-    lipsEffect = option
-  }
-
-  func disableLipsEffect() {
-    lipsEffect = nil
-  }
-
-  func applyEyebrowMask(_ mask: EyebrowMask) {
-    eyebrowMask = mask
-  }
-
-  func disableEyebrowMask() {
-    eyebrowMask = nil
-  }
-
-  func applyOpacity(_ value: Float) {
-    guard value.isFinite else { return }
-    opacity = min(max(value, 0), 1)
-    defaults.set(opacity, forKey: Self.opacityKey)
-  }
+  func snapshot() async -> UIImage? { nil }
 }

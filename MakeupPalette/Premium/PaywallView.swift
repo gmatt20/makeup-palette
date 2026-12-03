@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Subscription paywall shown when a locked premium swatch is tapped.
+/// Subscription paywall shown when a locked premium shade or look is tapped.
 ///
 /// Reads live state from the `PremiumStore`: shows a spinner while a purchase
 /// is in flight, surfaces failures, and dismisses only once the subscription
@@ -14,8 +14,7 @@ struct PaywallView: View {
 
   private let perks = [
     "Every premium shade, unlocked",
-    "Custom colors with the color wheel",
-    "Brow shapes & full effects",
+    "Premium one-tap looks",
     "New shades added every month"
   ]
 
@@ -35,7 +34,7 @@ struct PaywallView: View {
               }
               .padding(.top, 8)
 
-              Text("MakeUp Mirror Premium")
+              Text("Glammie Premium")
                 .font(.custom("HelveticaNeue-Bold", size: 24))
                 .multilineTextAlignment(.center)
 

@@ -74,24 +74,33 @@ public struct MakeupColor: Codable, Equatable, Sendable {
     }
 }
 
+/// How a product catches the light. `satin` is the original look and the default, so looks
+/// saved before finishes existed decode unchanged.
+public enum Finish: String, Codable, CaseIterable, Sendable {
+    case matte, satin, gloss, shimmer
+}
+
 public struct MakeupStyle: Codable, Equatable, Sendable {
     public let color: MakeupColor
     public let intensity: Double
+    public let finish: Finish
 
-    public init(color: MakeupColor, intensity: Double) throws {
+    public init(color: MakeupColor, intensity: Double, finish: Finish = .satin) throws {
         guard intensity.isFinite && (0...1).contains(intensity) else {
             throw MakeupError.invalidIntensity
         }
         self.color = color
         self.intensity = intensity
+        self.finish = finish
     }
 
-    private enum CodingKeys: String, CodingKey { case color, intensity }
+    private enum CodingKeys: String, CodingKey { case color, intensity, finish }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         try self.init(color: values.decode(MakeupColor.self, forKey: .color),
-                      intensity: values.decode(Double.self, forKey: .intensity))
+                      intensity: values.decode(Double.self, forKey: .intensity),
+                      finish: values.decodeIfPresent(Finish.self, forKey: .finish) ?? .satin)
     }
 }
 

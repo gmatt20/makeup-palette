@@ -1,63 +1,125 @@
+import UIKit
+
+/// The single seam between the makeup palette (MP) and whatever renders the
+/// face (FC). The palette writes intent through these calls and reads back
+/// `look`; it never touches a renderer. A renderer adapter (the 3D face today,
+/// a live camera later) conforms to this and nothing in the palette changes.
 @MainActor
 protocol MakeupEffectBridge: AnyObject {
-  var browEffect: MakeupOption? { get }
-  var blushEffect: MakeupOption? { get }
-  var lipsEffect: MakeupOption? { get }
-  var eyebrowMask: EyebrowMask? { get }
-  var opacity: Float { get }
+  /// The look being edited. Updates synchronously with every write, whether
+  /// or not the renderer has caught up yet.
+  var look: MakeupLook { get }
 
-  func applyBrowEffect(_ option: MakeupOption)
-  func disableBrowEffect()
-  func applyBlushEffect(_ option: MakeupOption)
-  func disableBlushEffect()
-  func applyLipsEffect(_ option: MakeupOption)
-  func disableLipsEffect()
-  func applyEyebrowMask(_ mask: EyebrowMask)
-  func disableEyebrowMask()
+  var canUndo: Bool { get }
+  var canRedo: Bool { get }
+
+  /// True while the renderer shows the bare face for a before/after compare.
+  var isShowingOriginal: Bool { get }
+  /// True while the renderer is still drawing the latest look.
+  var isRendering: Bool { get }
+  /// Why the last render failed, or nil. The previous look stays on screen.
+  var renderError: String? { get }
+
+  /// Applies `option` to `category`, or clears the category when nil.
+  func select(_ option: MakeupOption?, for category: MakeupCategory)
+  /// Sets one product's own strength, 0...1.
+  func setIntensity(_ value: Float, for category: MakeupCategory)
+  /// Sets the master strength applied on top of every product, 0...1.
   func applyOpacity(_ value: Float)
+  /// Replaces the whole look (a preset or a saved look) in one step.
+  func applyLook(_ look: MakeupLook)
+  /// Removes all makeup. Undoable.
+  func resetAll()
+  func undo()
+  func redo()
+
+  /// Sets a product's finish. Ignored for categories without finishes.
+  func setFinish(_ finish: MakeupFinish, for category: MakeupCategory)
+  /// Sets the brow shape, or removes it when nil.
+  func setBrowShape(_ shape: BrowShape?)
+  /// Sets the retouching amounts.
+  func setTouchUps(_ touchUps: TouchUps)
+
+  /// The mirror light. A viewing condition, not part of the look: it is not
+  /// undone, saved with a look, or shared.
+  var light: StudioLight { get }
+  func setLight(_ light: StudioLight)
+
+  /// What the active renderer can draw. The palette hides the rest.
+  var capabilities: RendererCapabilities { get }
+  /// The subject's own skin color, when the renderer can measure it.
+  var skinTone: MakeupColor? { get }
+
+  /// Shows the bare face (true) or the made-up face (false). Never edits the look.
+  func setShowingOriginal(_ showing: Bool)
+  /// Asks the renderer to draw the current look again after a failure.
+  func retryRender()
+  /// The face as currently rendered, for sharing. Nil when the renderer has
+  /// no image to give.
+  func snapshot() async -> UIImage?
 }
 
 extension MakeupEffectBridge {
-  /// The single snapshot the fake-camera reads. Derived from the applied
-  /// effects and global opacity, so the FC never touches palette internals.
-  var look: MakeupLook {
-    var effects: [MakeupCategory: MakeupOption] = [:]
-    for category in MakeupCategory.allCases {
-      if let option = selectedOption(for: category) {
-        effects[category] = option
-      }
-    }
-    return MakeupLook(effects: effects, eyebrowMask: eyebrowMask, opacity: opacity)
-  }
+  var opacity: Float { look.opacity }
 
   func selectedOption(for category: MakeupCategory) -> MakeupOption? {
-    switch category {
-    case .brow: browEffect
-    case .blush: blushEffect
-    case .lips: lipsEffect
-    }
+    look.option(for: category)
   }
+}
+
+/// Shared editing behavior for bridges. A conforming bridge stores a
+/// `MakeupLookEditor` and reacts in `lookDidChange()` (save, re-render); every
+/// write call in `MakeupEffectBridge` is implemented here once, so the mock,
+/// the 3D face, and any future renderer edit, undo, and redo identically.
+@MainActor
+protocol LookEditingBridge: MakeupEffectBridge {
+  var editor: MakeupLookEditor { get set }
+  /// Called after any edit that actually changed `look`.
+  func lookDidChange()
+}
+
+extension LookEditingBridge {
+  var look: MakeupLook { editor.look }
+  var canUndo: Bool { editor.canUndo }
+  var canRedo: Bool { editor.canRedo }
 
   func select(_ option: MakeupOption?, for category: MakeupCategory) {
-    switch category {
-    case .brow:
-      if let option {
-        applyBrowEffect(option)
-      } else {
-        disableBrowEffect()
-      }
-    case .blush:
-      if let option {
-        applyBlushEffect(option)
-      } else {
-        disableBlushEffect()
-      }
-    case .lips:
-      if let option {
-        applyLipsEffect(option)
-      } else {
-        disableLipsEffect()
-      }
-    }
+    if editor.select(option, for: category) { lookDidChange() }
+  }
+
+  func setIntensity(_ value: Float, for category: MakeupCategory) {
+    if editor.setIntensity(value, for: category) { lookDidChange() }
+  }
+
+  func applyOpacity(_ value: Float) {
+    if editor.setOpacity(value) { lookDidChange() }
+  }
+
+  func applyLook(_ look: MakeupLook) {
+    if editor.replace(with: look) { lookDidChange() }
+  }
+
+  func resetAll() {
+    if editor.reset() { lookDidChange() }
+  }
+
+  func undo() {
+    if editor.undo() { lookDidChange() }
+  }
+
+  func redo() {
+    if editor.redo() { lookDidChange() }
+  }
+
+  func setFinish(_ finish: MakeupFinish, for category: MakeupCategory) {
+    if editor.setFinish(finish, for: category) { lookDidChange() }
+  }
+
+  func setBrowShape(_ shape: BrowShape?) {
+    if editor.setBrowShape(shape) { lookDidChange() }
+  }
+
+  func setTouchUps(_ touchUps: TouchUps) {
+    if editor.setTouchUps(touchUps) { lookDidChange() }
   }
 }

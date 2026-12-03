@@ -1,6 +1,6 @@
 import Foundation
 
-struct MakeupColor: Equatable {
+struct MakeupColor: Equatable, Codable {
   var red: Float
   var green: Float
   var blue: Float
